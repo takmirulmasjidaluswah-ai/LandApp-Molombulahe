@@ -215,7 +215,7 @@ input[type=file]{padding:9px}
 <script>
 /* Pemantau awal: tetap bekerja walau skrip utama gagal/terpotong */
 (function(){
-  var B='1.12.0 · 20261213.2',errs=[];window.__errs=errs;
+  var B='1.12.1 · 20261213.3',errs=[];window.__errs=errs;
   window.addEventListener('error',function(e){errs.push((e.message||'error')+(e.lineno?' (baris '+e.lineno+':'+e.colno+')':''))});
   window.addEventListener('unhandledrejection',function(e){errs.push('Promise: '+((e.reason&&e.reason.message)||e.reason))});
   function box(title,body){
@@ -430,8 +430,8 @@ function ico(v){const k=String(v==null?'':v).replace(/\uFE0F/g,'').trim(),n=ICON
 function buildPick(){['pk1:mIk','pk2:nIk'].forEach(s=>{const[p,i]=s.split(':');$(p).innerHTML=Object.keys(ICONS).map(k=>`<button type="button" title="${k}" data-k="${k}" data-t="${i}">${ico(k)}</button>`).join('');
   $(p).onclick=e=>{const b=e.target.closest('button');if(b)$(b.dataset.t).value=b.dataset.k}})}
 window.__main=1;
-const APP_VERSION='1.12.0',APP_BUILD='20261213.2';
-const CHANGES=[['1.12.0','Halaman GitHub Pages tanpa spanduk: tautan /exec dibuka lewat pembungkus'],['1.11.0','Aplikasi Android (APK) via GitHub, notifikasi melayang, info update APK'],['1.10.2','Mode pratinjau: file bisa dibuka di luar Apps Script dengan data contoh'],['1.10.1','Pemantau kegagalan: pesan penyebab tampil di layar'],['1.10.0','Penanda versi, pesan diagnosa database, peta tahan format JSON'],['1.9.0','MOU admin pratinjau, Peta Desa'],['1.8.0','Peran Admin & Superadmin'],['1.7.0','Transisi banner + mode acak'],['1.6.0','MOU kerjasama'],['1.5.0','Banner dari Google Drive'],['1.4.0','Ikon garis SVG'],['1.3.0','Tampilan responsif'],['1.2.0','Tombol pintasan'],['1.1.0','Pilihan tema'],['1.0.0','Versi awal']];
+const APP_VERSION='1.12.1',APP_BUILD='20261213.3';
+const CHANGES=[['1.12.1','Perbaikan galat sintaks: peta cadangan dibuat lewat DOM, tanpa teks tag di dalam skrip'],['1.12.0','Halaman GitHub Pages tanpa spanduk: tautan /exec dibuka lewat pembungkus'],['1.11.0','Aplikasi Android (APK) via GitHub, notifikasi melayang, info update APK'],['1.10.2','Mode pratinjau: file bisa dibuka di luar Apps Script dengan data contoh'],['1.10.1','Pemantau kegagalan: pesan penyebab tampil di layar'],['1.10.0','Penanda versi, pesan diagnosa database, peta tahan format JSON'],['1.9.0','MOU admin pratinjau, Peta Desa'],['1.8.0','Peran Admin & Superadmin'],['1.7.0','Transisi banner + mode acak'],['1.6.0','MOU kerjasama'],['1.5.0','Banner dari Google Drive'],['1.4.0','Ikon garis SVG'],['1.3.0','Tampilan responsif'],['1.2.0','Tombol pintasan'],['1.1.0','Pilihan tema'],['1.0.0','Versi awal']];
 
 /* ===== Mode pratinjau: dibuka di luar Apps Script (mis. pratinjau file) -> data contoh ===== */
 const PREVIEW=typeof google==='undefined'||!google.script;
@@ -688,13 +688,14 @@ function openMap(){
   openSheet('mapS');
   $('mapInfo').innerHTML=mk.map((m,i)=>`<div class="row mrow" data-i="${i}"><span class="ri">${ico('pin')}</span><div class="n">${esc(m.title)}<small>${esc(m.address||'')}</small></div></div>`).join('');
   loadLeaflet().then(()=>buildMap(c,ct,z)).catch(()=>{lmap=null;lsig='';
-    $('map').innerHTML=`<iframe title="Peta" style="width:100%;height:100%;border:0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${ct.lat},${ct.lng}&z=${z}&output=embed"></iframe>`});
+    const fr=document.createElement('iframe');fr.title='Peta';fr.loading='lazy';fr.referrerPolicy='no-referrer-when-downgrade';fr.style.cssText='width:100%;height:100%;border:0';
+    fr.src='https://www.google.com/maps?q='+ct.lat+','+ct.lng+'\x26z='+z+'\x26output=embed';$('map').innerHTML='';$('map').appendChild(fr)});
 }
 function buildMap(c,ct,z){
   const sig=JSON.stringify(c);if(lmap&&lsig===sig){lmap.invalidateSize();return}
   if(lmap){lmap.remove();lmap=null}$('map').innerHTML='';
   lmap=L.map($('map'),{scrollWheelZoom:false}).setView([ct.lat,ct.lng],z);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(lmap);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'\u00a9 OpenStreetMap'}).addTo(lmap);
   const ic=L.divIcon({className:'pin',html:PIN,iconSize:[34,44],iconAnchor:[17,42],popupAnchor:[0,-38]});
   c.markers.forEach(m=>{const k=L.marker([m.lat,m.lng],{icon:ic,title:m.title}).addTo(lmap).bindPopup('<b>'+esc(m.title)+'</b><br>'+esc(m.address||''));if(m===ct)k.openPopup()});
   lsig=sig;setTimeout(()=>lmap&&lmap.invalidateSize(),150);
