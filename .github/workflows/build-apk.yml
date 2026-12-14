@@ -36,8 +36,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Pasang Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Terima lisensi Android SDK (SDK sudah terpasang di mesin GitHub)
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - name: Pasang Python
         uses: actions/setup-python@v5
