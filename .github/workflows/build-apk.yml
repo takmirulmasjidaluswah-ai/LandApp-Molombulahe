@@ -1,1 +1,42 @@
-
+name: Bangun APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Siapkan kunci tanda tangan
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
+            echo "::error::Secret KEYSTORE_BASE64 dan KEYSTORE_PASSWORD belum diisi."
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/takmir.jks"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/takmir.jks" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+      - name: Bangun APK
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+      - name: Siapkan berkas APK
+        run: cp app/build/outputs/apk/release/app-release.apk Masjid-Al-Uswah.apk
+      - name: Terbitkan rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep '^versiDasar=' gradle.properties | cut -d= -f2)
+          TAG="v${V}.${{ github.run_number }}"
+          gh release create "$TAG" Masjid-Al-Uswah.apk \
+            --title "Masjid Al-Uswah ${V}.${{ github.run_number }}" \
+            --notes "Pasang langsung di atas aplikasi lama (tidak perlu dihapus)." \
+            --latest
