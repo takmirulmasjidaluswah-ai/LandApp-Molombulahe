@@ -78,7 +78,22 @@ jobs:
 
       - name: Build APK
         working-directory: android
-        run: gradle --no-daemon --stacktrace assembleRelease
+        run: |
+          set -o pipefail
+          gradle --no-daemon --console=plain assembleRelease 2>&1 | tee ../build.log || {
+            echo "::warning::Build pertama gagal, mencoba ulang sekali (sering karena gangguan jaringan)"
+            gradle --no-daemon --console=plain --stacktrace assembleRelease 2>&1 | tee ../build.log
+          }
+
+      - name: Ringkasan penyebab (hanya jika gagal)
+        if: failure()
+        run: |
+          {
+            echo "### Penyebab build gagal"
+            echo "<pre>"
+            grep -n -A14 -E "What went wrong|FAILURE: Build failed|error: |Could not (resolve|find|GET)" build.log | head -90 | sed 's/&/\&amp;/g; s/</\&lt;/g'
+            echo "</pre>"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Beri nama APK
         run: cp android/app/build/outputs/apk/release/app-release.apk "SID-${VERSION_NAME}.apk"
