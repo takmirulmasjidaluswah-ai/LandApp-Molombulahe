@@ -18,7 +18,7 @@ Ubah config/logo atau tekan *Run workflow*. Rilis baru terbit otomatis. Di aplik
 **Jangan hapus folder `keystore/`**: itu kunci penanda tangan. Tanpa kunci yang sama, APK baru tidak bisa dipasang menimpa yang lama.
 
 ## Setelah APK jadi
-Tempel `apps-script/Code.gs` dan `apps-script/Index.html` (v1.12.1) ke proyek Apps Script, lalu *Deploy > Manage deployments > Edit > New version*. Ini diperlukan untuk notifikasi dan info update. Akses Web App harus **Anyone**.
+Tempel `apps-script/Code.gs` dan `apps-script/Index.html` (v1.13.0) ke proyek Apps Script, lalu *Deploy > Manage deployments > Edit > New version*. Ini diperlukan untuk notifikasi dan info update. Akses Web App harus **Anyone**.
 
 ## Yang dilakukan aplikasi
 - **Tanpa spanduk Google**: /exec dimuat di dalam bingkai (iframe), seperti saat disematkan di Google Sites. Semua tautan /exec lain di dalam aplikasi dibuka dengan cara yang sama.
@@ -33,6 +33,13 @@ Build juga membuat halaman pembungkus yang membuka /exec di dalam bingkai, sehin
 4. Bagikan alamat Pages itu kepada warga, bukan alamat /exec mentah. Di HP, pilih menu peramban *Tambahkan ke layar utama* agar tampil seperti aplikasi.
 
 Jika Pages belum diaktifkan, langkah ini gagal sendiri tanpa memengaruhi pembuatan APK.
+
+## Pengaturan info update & unduhan APK (sheet Config)
+Kunci berikut muncul otomatis di sheet **Config** (dengan kolom Keterangan) setelah admin login, atau bisa diatur di **Admin > Pengaturan aplikasi**:
+- `github_repo`: repo berisi rilis APK, format `pemilik/nama-repo`. Kosong = memakai repo bawaan APK.
+- `apk_cek_update`: `true`/`false`, menampilkan info update dan tautan unduh di bagian bawah aplikasi.
+- `apk_url` dan `apk_versi`: opsional, menimpa tautan dan versi dari GitHub (mis. jika repo Private).
+- Tombol **Uji pengecekan versi** menampilkan sumber, versi terbaru, dan tautan unduhan yang akan dipakai.
 
 ## Jika build gagal
 Buka Actions > build yang gagal > klik langkah bertanda merah, lalu salin pesannya. Kesalahan konfigurasi (mis. `exec_url` belum diisi) ditampilkan dengan jelas di langkah *Siapkan konfigurasi*.

@@ -80,7 +80,7 @@ def main():
     # ---- ikon
     if not os.path.exists(LOGO):
         fail("File app-config/logo.png tidak ditemukan.")
-    logo = Image.open(LOGO).convert("RGBA")
+    logo = clean_logo(Image.open(LOGO).convert("RGBA"))
     bbox = logo.getchannel("A").getbbox()          # buang tepi transparan agar ukuran tepat 60%
     if bbox:
         logo = logo.crop(bbox)
@@ -118,6 +118,26 @@ def make_site(exec_url, app_name, theme, icon_bg, logo, repo):
         owner, name = repo.split("/", 1)
         return f"https://{owner.lower()}.github.io/{name}/"
     return ""
+
+
+def clean_logo(img):
+    """Jika logo tidak transparan dan berlatar putih, hapus latar putih di tepi (bukan putih di dalam lambang)."""
+    if img.getchannel("A").getextrema()[0] < 255:
+        return img                                    # sudah transparan
+    w, h = img.size
+    if not all(sum(img.getpixel(p)[:3]) > 720 for p in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]):
+        return img                                    # tepi bukan putih: biarkan
+    rgb = img.convert("RGB")
+    mark = (255, 0, 255)
+    for seed in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]:
+        ImageDraw.floodfill(rgb, seed, mark, thresh=40)
+    out = img.copy()
+    px, src = out.load(), rgb.load()
+    for y in range(h):
+        for x in range(w):
+            if src[x, y] == mark:
+                px[x, y] = (255, 255, 255, 0)
+    return out
 
 
 def fit(img, box):

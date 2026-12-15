@@ -3,8 +3,8 @@
  * Langkah: tempel file ini sebagai Code.gs, jalankan setup() sekali, lalu Deploy > Web app.
  */
 // ===== VERSI (harus sama dengan di Index.html; naik setiap build) =====
-const APP_VERSION = '1.12.1';
-const APP_BUILD = '20261213.3';
+const APP_VERSION = '1.13.0';
+const APP_BUILD = '20261215.1';
 const SS = () => SpreadsheetApp.getActiveSpreadsheet();
 // Link khusus: #beranda, #tema, #admin. Selain itu = URL biasa.
 const NAV_DEF = [['Beranda', 'home', '#beranda'], ['Tema', 'palette', '#tema'], ['Admin', 'settings', '#admin']];
@@ -53,6 +53,7 @@ function setup() {
   mk('Menu', ['ID', 'Label', 'Ikon', 'Link', 'Aktif', 'Urutan'], m);
   mk('Banner', ['Gambar'], []);
   mk('Notifikasi', ['ID', 'Judul', 'Isi', 'Link', 'Aktif'], []);
+  ensureConfigKeys_();
   mk('Pintasan', ['ID', 'Label', 'Ikon', 'Link', 'Aktif', 'Urutan'],
     NAV_DEF.map((n, i) => [Utilities.getUuid().slice(0, 8), n[0], n[1], n[2], true, i + 1]));
 }
@@ -391,6 +392,7 @@ function login(username, password) {
     throw new Error('Username atau password salah');
   }
   cache.remove('fail:' + u);
+  try { ensureConfigKeys_(); } catch (e) {}
   const token = Utilities.getUuid() + Utilities.getUuid();
   cache.put('s:' + token, JSON.stringify({ u: row.Username }), 21600);   // sesi 6 jam
   return { token: token, state: adminLogin(token) };
@@ -490,4 +492,29 @@ function deleteNotif(pw, id) {
     if (i > 0) sh.deleteRow(i + 1);
   }
   return adminLogin(pw);
+}
+
+/** ===== PENGATURAN DI SHEET "Config" (kunci baru ditambahkan otomatis, lengkap dengan keterangan) ===== */
+const CONFIG_DEFAULTS = [
+  ['notif_aktif', 'true', 'true/false: aktifkan notifikasi aplikasi Android'],
+  ['notif_melayang', 'true', 'true = notifikasi melayang (heads-up), false = biasa'],
+  ['notif_pengumuman', 'true', 'true/false: kirim pengumuman dari sheet Notifikasi'],
+  ['notif_info', 'true', 'true/false: kirim teks Info berjalan saat berubah'],
+  ['notif_banner', 'false', 'true/false: kirim notifikasi saat banner berubah'],
+  ['github_repo', '', 'Repo GitHub berisi rilis APK, format pemilik/nama-repo. Kosong = pakai repo bawaan APK'],
+  ['apk_cek_update', 'true', 'true/false: tampilkan info update dan tautan unduh APK di bagian bawah aplikasi'],
+  ['apk_url', '', 'Opsional: tautan unduh APK langsung (menimpa tautan dari GitHub)'],
+  ['apk_versi', '', 'Opsional: versi terbaru manual, contoh v1.0.12 (menimpa versi dari GitHub)'],
+  ['web_url', '', 'Opsional: alamat halaman GitHub Pages tanpa spanduk Google']
+];
+function ensureConfigKeys_() {
+  const sh = SS().getSheetByName('Config');
+  if (!sh) return;
+  const v = sh.getDataRange().getValues();
+  if (!String(v[0][2] || '')) sh.getRange(1, 3).setValue('Keterangan').setFontWeight('bold');
+  CONFIG_DEFAULTS.forEach(d => {
+    const i = v.findIndex((r, ix) => ix > 0 && String(r[0]) === d[0]);
+    if (i < 0) sh.appendRow(d);
+    else if (!String(v[i][2] || '')) sh.getRange(i + 1, 3).setValue(d[2]);
+  });
 }
