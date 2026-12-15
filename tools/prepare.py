@@ -13,7 +13,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = os.path.join(ROOT, "app-config", "config.json")
 LOGO = os.path.join(ROOT, "app-config", "logo.png")
 RES = os.path.join(ROOT, "android", "app", "src", "main", "res")
-LOGO_RATIO = 0.60          # ukuran logo = 60% dari kanvas ikon
+LOGO_RATIO = 0.50          # bawaan: lebar logo = 50% dari kanvas ikon (bisa diatur: icon_logo_persen)
+MAX_RADIUS = 0.28          # titik terjauh logo harus di dalam lingkaran berdiameter 56% kanvas (zona aman ikon adaptif)
 DENS = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 
 
@@ -51,6 +52,12 @@ def main():
     if not re.fullmatch(r"\d+(\.\d+)*", prefix):
         fail(f"'version_prefix' harus angka bertitik, contoh 1.0 (isi sekarang: {prefix})")
     interval = max(15, int(cfg.get("notif_interval_minutes", 15)))
+    try:
+        logo_ratio = float(cfg.get("icon_logo_persen", LOGO_RATIO * 100)) / 100.0
+    except (TypeError, ValueError):
+        fail("'icon_logo_persen' harus berupa angka, contoh 50")
+    if not 0.30 <= logo_ratio <= 0.70:
+        fail(f"'icon_logo_persen' harus antara 30 dan 70 (isi sekarang: {logo_ratio * 100:g})")
 
     run = int(os.environ.get("GITHUB_RUN_NUMBER", "1") or 1)
     version_name = f"{prefix}.{run}"
@@ -84,18 +91,21 @@ def main():
     bbox = logo.getchannel("A").getbbox()          # buang tepi transparan agar ukuran tepat 60%
     if bbox:
         logo = logo.crop(bbox)
-    make_icons(logo, icon_bg)
-    pages_url = make_site(exec_url, app_name, theme, icon_bg, logo, repo)
+    ratio = effective_ratio(logo, logo_ratio)
+    if ratio < logo_ratio - 1e-6:
+        print(f"Catatan: logo diperkecil otomatis dari {logo_ratio * 100:.0f}% menjadi {ratio * 100:.1f}% agar seluruh lambang masuk zona aman ikon.")
+    make_icons(logo, icon_bg, ratio)
+    pages_url = make_site(exec_url, app_name, theme, icon_bg, logo, repo, ratio)
 
     # ---- env untuk langkah workflow berikutnya
     envf = os.environ.get("GITHUB_ENV")
     if envf:
         with open(envf, "a") as f:
             f.write(f"VERSION_NAME={version_name}\nAPP_LABEL={app_name}\nPAGES_URL={pages_url}\n")
-    print(f"OK  app='{app_name}' package={pkg} versi={version_name} (code {version_code}) repo={repo or '-'}")
+    print(f"OK  app='{app_name}' package={pkg} versi={version_name} (code {version_code}) repo={repo or '-'} logo={ratio * 100:.1f}%")
 
 
-def make_site(exec_url, app_name, theme, icon_bg, logo, repo):
+def make_site(exec_url, app_name, theme, icon_bg, logo, repo, ratio):
     """Halaman pembungkus untuk GitHub Pages: membuka /exec di dalam bingkai tanpa spanduk Google."""
     out = os.path.join(ROOT, "_site")
     shutil.rmtree(out, ignore_errors=True)
@@ -106,7 +116,7 @@ def make_site(exec_url, app_name, theme, icon_bg, logo, repo):
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(page)
     bg = tuple(int(icon_bg[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
     for size in (192, 512):                      # ikon "tambahkan ke layar utama": logo 60%, aman untuk maskable
-        paste_center(Image.new("RGBA", (size, size), bg), fit(logo, size * LOGO_RATIO)).save(os.path.join(out, f"icon-{size}.png"))
+        paste_center(Image.new("RGBA", (size, size), bg), fit(logo, size * ratio)).save(os.path.join(out, f"icon-{size}.png"))
     icons = []
     for size in (192, 512):
         for purpose in ("any", "maskable"):
@@ -140,6 +150,22 @@ def clean_logo(img):
     return out
 
 
+def effective_ratio(logo, ratio):
+    """Perkecil otomatis bila ada bagian lambang (mis. sudut segi lima) yang melewati zona aman ikon."""
+    k = 256 / max(logo.size)
+    small = logo.resize((max(1, round(logo.width * k)), max(1, round(logo.height * k)))) if k < 1 else logo
+    al = small.getchannel("A").load()
+    w, h = small.size
+    cx, cy = w / 2, h / 2
+    far = 0.0
+    for y in range(h):
+        for x in range(w):
+            if al[x, y] > 24:
+                far = max(far, ((x + .5 - cx) ** 2 + (y + .5 - cy) ** 2) ** .5)
+    units = far / max(w, h)                      # jarak terjauh sebagai pecahan sisi terpanjang
+    return min(ratio, MAX_RADIUS / units) if units > 0 else ratio
+
+
 def fit(img, box):
     """Skalakan logo agar sisi terpanjangnya = box piksel."""
     s = box / max(img.size)
@@ -151,23 +177,23 @@ def paste_center(canvas, img):
     return canvas
 
 
-def make_icons(logo, bg_hex):
+def make_icons(logo, bg_hex, ratio):
     bg = tuple(int(bg_hex[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
     for name, d in DENS.items():
         folder = os.path.join(RES, f"mipmap-{name}")
         os.makedirs(folder, exist_ok=True)
         # lapisan depan ikon adaptif: kanvas 108dp, logo 60%
         S = round(108 * d)
-        fg = paste_center(Image.new("RGBA", (S, S), (0, 0, 0, 0)), fit(logo, S * LOGO_RATIO))
+        fg = paste_center(Image.new("RGBA", (S, S), (0, 0, 0, 0)), fit(logo, S * ratio))
         fg.save(os.path.join(folder, "ic_launcher_foreground.png"))
         # ikon lama (Android < 8): kotak membulat & lingkaran, logo 60%
         L = round(48 * d)
         sq = Image.new("RGBA", (L, L), (0, 0, 0, 0))
         ImageDraw.Draw(sq).rounded_rectangle([0, 0, L - 1, L - 1], radius=round(L * 0.2), fill=bg)
-        paste_center(sq, fit(logo, L * LOGO_RATIO)).save(os.path.join(folder, "ic_launcher.png"))
+        paste_center(sq, fit(logo, L * ratio)).save(os.path.join(folder, "ic_launcher.png"))
         rd = Image.new("RGBA", (L, L), (0, 0, 0, 0))
         ImageDraw.Draw(rd).ellipse([0, 0, L - 1, L - 1], fill=bg)
-        paste_center(rd, fit(logo, L * LOGO_RATIO)).save(os.path.join(folder, "ic_launcher_round.png"))
+        paste_center(rd, fit(logo, L * ratio)).save(os.path.join(folder, "ic_launcher_round.png"))
     # logo untuk ikon besar pada notifikasi
     nd = os.path.join(RES, "drawable-nodpi")
     os.makedirs(nd, exist_ok=True)

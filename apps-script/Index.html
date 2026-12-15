@@ -211,11 +211,13 @@ input[type=file]{padding:9px}
 .ver.upg{cursor:pointer;text-decoration:underline}
 .chk{display:flex!important;align-items:center;gap:8px;color:var(--tx)!important;font-size:14px!important;margin:4px 0}
 .chk input{width:auto!important;margin:0!important}
+body{padding-bottom:calc(116px + env(safe-area-inset-bottom,0px))}
+@media (min-width:1024px){body{padding-bottom:132px}}
 </style>
 <script>
 /* Pemantau awal: tetap bekerja walau skrip utama gagal/terpotong */
 (function(){
-  var B='1.13.0 · 20261215.1',errs=[];window.__errs=errs;
+  var B='1.13.1 · 20261215.3',errs=[];window.__errs=errs;
   window.addEventListener('error',function(e){errs.push((e.message||'error')+(e.lineno?' (baris '+e.lineno+':'+e.colno+')':''))});
   window.addEventListener('unhandledrejection',function(e){errs.push('Promise: '+((e.reason&&e.reason.message)||e.reason))});
   function box(title,body){
@@ -435,8 +437,8 @@ function ico(v){const k=String(v==null?'':v).replace(/\uFE0F/g,'').trim(),n=ICON
 function buildPick(){['pk1:mIk','pk2:nIk'].forEach(s=>{const[p,i]=s.split(':');$(p).innerHTML=Object.keys(ICONS).map(k=>`<button type="button" title="${k}" data-k="${k}" data-t="${i}">${ico(k)}</button>`).join('');
   $(p).onclick=e=>{const b=e.target.closest('button');if(b)$(b.dataset.t).value=b.dataset.k}})}
 window.__main=1;
-const APP_VERSION='1.13.0',APP_BUILD='20261215.1';
-const CHANGES=[['1.13.0','Pengaturan update APK di sheet Config (repo, tautan & versi manual, uji pengecekan)'],['1.12.1','Perbaikan galat sintaks: peta cadangan dibuat lewat DOM, tanpa teks tag di dalam skrip'],['1.12.0','Halaman GitHub Pages tanpa spanduk: tautan /exec dibuka lewat pembungkus'],['1.11.0','Aplikasi Android (APK) via GitHub, notifikasi melayang, info update APK'],['1.10.2','Mode pratinjau: file bisa dibuka di luar Apps Script dengan data contoh'],['1.10.1','Pemantau kegagalan: pesan penyebab tampil di layar'],['1.10.0','Penanda versi, pesan diagnosa database, peta tahan format JSON'],['1.9.0','MOU admin pratinjau, Peta Desa'],['1.8.0','Peran Admin & Superadmin'],['1.7.0','Transisi banner + mode acak'],['1.6.0','MOU kerjasama'],['1.5.0','Banner dari Google Drive'],['1.4.0','Ikon garis SVG'],['1.3.0','Tampilan responsif'],['1.2.0','Tombol pintasan'],['1.1.0','Pilihan tema'],['1.0.0','Versi awal']];
+const APP_VERSION='1.13.1',APP_BUILD='20261215.3';
+const CHANGES=[['1.13.1','Repo APK terisi otomatis ke Config saat superadmin login di APK, sehingga info versi tampil juga di link /exec'],['1.13.0','Pengaturan update APK di sheet Config (repo, tautan & versi manual, uji pengecekan)'],['1.12.1','Perbaikan galat sintaks: peta cadangan dibuat lewat DOM, tanpa teks tag di dalam skrip'],['1.12.0','Halaman GitHub Pages tanpa spanduk: tautan /exec dibuka lewat pembungkus'],['1.11.0','Aplikasi Android (APK) via GitHub, notifikasi melayang, info update APK'],['1.10.2','Mode pratinjau: file bisa dibuka di luar Apps Script dengan data contoh'],['1.10.1','Pemantau kegagalan: pesan penyebab tampil di layar'],['1.10.0','Penanda versi, pesan diagnosa database, peta tahan format JSON'],['1.9.0','MOU admin pratinjau, Peta Desa'],['1.8.0','Peran Admin & Superadmin'],['1.7.0','Transisi banner + mode acak'],['1.6.0','MOU kerjasama'],['1.5.0','Banner dari Google Drive'],['1.4.0','Ikon garis SVG'],['1.3.0','Tampilan responsif'],['1.2.0','Tombol pintasan'],['1.1.0','Pilihan tema'],['1.0.0','Versi awal']];
 
 /* ===== Mode pratinjau: dibuka di luar Apps Script (mis. pratinjau file) -> data contoh ===== */
 const PREVIEW=typeof google==='undefined'||!google.script;
@@ -550,13 +552,13 @@ function load(){google.script.run.withSuccessHandler(d=>{
 function openAdmin(){openSheet('adS');if(A)fillAdmin()}
 const can=k=>!!(A&&A.me&&A.me.can.indexOf(k)>=0);
 function showLogin(){PW='';A=null;$('lg').style.display='';$('ad').style.display='none'}
-function login(){google.script.run.withSuccessHandler(r=>{PW=r.token;A=r.state;$('pw').value='';fillAdmin()}).withFailureHandler(e=>{PW='';err(e)}).login($('un').value.trim(),$('pw').value)}
+function login(){google.script.run.withSuccessHandler(r=>{PW=r.token;A=r.state;$('pw').value='';fillAdmin();autoRepo()}).withFailureHandler(e=>{PW='';err(e)}).login($('un').value.trim(),$('pw').value)}
 function logout(){const t=PW;showLogin();if(t)google.script.run.logout(t);toast('Anda telah keluar')}
 function fillAdmin(){
   $('lg').style.display='none';$('ad').style.display='block';gate();
   $('ml').innerHTML=A.menu.map(m=>{const on=m.Aktif===true||String(m.Aktif).toUpperCase()==='TRUE';return `<div class="row"><span class="ri">${ico(m.Ikon)}</span><div class="n">${esc(m.Label)}<small>${esc(m.Link)||'(tanpa link)'}</small></div><button class="sg ${on?'on':''}" onclick="tg('${m.ID}',${!on})"></button><button onclick="ed('${m.ID}')">✏️</button>${can('menu_delete')?`<button onclick="del('${m.ID}')">🗑️</button>`:''}</div>`}).join('');
   $('nl').innerHTML=(A.nav||[]).map(m=>{const on=m.Aktif===true||String(m.Aktif).toUpperCase()==='TRUE';return `<div class="row"><span class="ri">${ico(m.Ikon)}</span><div class="n">${esc(m.Label)}<small>${esc(m.Link)}</small></div><button class="sg ${on?'on':''}" onclick="tgN('${m.ID}',${!on})"></button><button onclick="edN('${m.ID}')">✏️</button>${can('nav_delete')?`<button onclick="delN('${m.ID}')">🗑️</button>`:''}</div>`}).join('')||'<p style="font-size:13px;color:var(--mut)">Belum ada tombol. Tambahkan di bawah.</p>';
-  const c=A.config;$('cN').value=c.nama_app||'';$('cS').value=c.subtitle||'';$('cL').value=c.logo||'';$('cI').value=c.info||'';$('cT').value=c.tema||'hijau';$('cE').value=c.banner_efek||'elegan';$('cNa').value=flag(c.notif_aktif,true)?'true':'false';$('cNm').value=flag(c.notif_melayang,true)?'true':'false';$('cNp').checked=flag(c.notif_pengumuman,true);$('cNi').checked=flag(c.notif_info,true);$('cNb').checked=flag(c.notif_banner,false);$('cG').value=c.github_repo||'';$('cW').value=c.web_url||'';$('cAc').value=flag(c.apk_cek_update,true)?'true':'false';$('cAu').value=c.apk_url||'';$('cAv').value=c.apk_versi||'';{const r=String(c.github_repo||'');$('cWh').textContent=/^[\w.-]+\/[\w.-]+$/.test(r)?'Saran alamat: https://'+r.split('/')[0].toLowerCase()+'.github.io/'+r.split('/')[1]+'/  (aktifkan dulu di GitHub: Settings > Pages > Source: GitHub Actions)':'Isi repo GitHub di atas untuk melihat saran alamat.'}$('cM').value=(()=>{const p=parsePeta(c.peta);return p?JSON.stringify(p,null,2):(c.peta?String(c.peta):JSON.stringify(PETA_DEF,null,2))})();$('bl').innerHTML=(A.banner||[]).map((u,i)=>`<div class="row"><img class="bt" src="${esc(u)}" referrerpolicy="no-referrer" alt=""><div class="n">Banner ${i+1}</div><button ${i?'':'disabled'} onclick="mvB(${i},-1)" aria-label="Naik">▲</button><button ${i<A.banner.length-1?'':'disabled'} onclick="mvB(${i},1)" aria-label="Turun">▼</button>${can('banner_delete')?`<button onclick="delB(${i})" aria-label="Hapus">🗑️</button>`:''}</div>`).join('')||'<p style="font-size:13px;color:var(--mut)">Belum ada banner.</p>';
+  const c=A.config;$('cN').value=c.nama_app||'';$('cS').value=c.subtitle||'';$('cL').value=c.logo||'';$('cI').value=c.info||'';$('cT').value=c.tema||'hijau';$('cE').value=c.banner_efek||'elegan';$('cNa').value=flag(c.notif_aktif,true)?'true':'false';$('cNm').value=flag(c.notif_melayang,true)?'true':'false';$('cNp').checked=flag(c.notif_pengumuman,true);$('cNi').checked=flag(c.notif_info,true);$('cNb').checked=flag(c.notif_banner,false);$('cG').value=c.github_repo||((appInfo()||{}).repo||'');$('cW').value=c.web_url||'';$('cAc').value=flag(c.apk_cek_update,true)?'true':'false';$('cAu').value=c.apk_url||'';$('cAv').value=c.apk_versi||'';{const r=String(c.github_repo||'');$('cWh').textContent=/^[\w.-]+\/[\w.-]+$/.test(r)?'Saran alamat: https://'+r.split('/')[0].toLowerCase()+'.github.io/'+r.split('/')[1]+'/  (aktifkan dulu di GitHub: Settings > Pages > Source: GitHub Actions)':'Isi repo GitHub di atas untuk melihat saran alamat.'}$('cM').value=(()=>{const p=parsePeta(c.peta);return p?JSON.stringify(p,null,2):(c.peta?String(c.peta):JSON.stringify(PETA_DEF,null,2))})();$('bl').innerHTML=(A.banner||[]).map((u,i)=>`<div class="row"><img class="bt" src="${esc(u)}" referrerpolicy="no-referrer" alt=""><div class="n">Banner ${i+1}</div><button ${i?'':'disabled'} onclick="mvB(${i},-1)" aria-label="Naik">▲</button><button ${i<A.banner.length-1?'':'disabled'} onclick="mvB(${i},1)" aria-label="Turun">▼</button>${can('banner_delete')?`<button onclick="delB(${i})" aria-label="Hapus">🗑️</button>`:''}</div>`).join('')||'<p style="font-size:13px;color:var(--mut)">Belum ada banner.</p>';
 }
 function sync(r,msg){A=r;fillAdmin();load();if(msg)toast(msg)}
 function find(id){return A.menu.find(m=>m.ID===id)}
@@ -714,6 +716,11 @@ let UPD=null;
 function vnum(s){return String(s||'').replace(/^v/i,'').split('.').map(x=>parseInt(x,10)||0)}
 function vcmp(a,b){const x=vnum(a),y=vnum(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0}
 function openApk(){if(!UPD)return;if(window.AndroidApp)window.AndroidApp.openUrl(UPD.url);else go(UPD.url,'APK')}
+function autoRepo(){
+  const ai=appInfo();if(!ai||!/^[\w.-]+\/[\w.-]+$/.test(ai.repo||'')||!can('config'))return;
+  if(String((A.config&&A.config.github_repo)||'').trim())return;
+  google.script.run.withSuccessHandler(r=>sync(r,'Repo APK ('+ai.repo+') diisi otomatis di Config')).withFailureHandler(()=>{}).saveConfig(PW,{github_repo:ai.repo});
+}
 function updCfg(){const c=D.config||{};return{on:flag(c.apk_cek_update,true),repo:String(c.github_repo||'').trim(),url:String(c.apk_url||'').trim(),ver:String(c.apk_versi||'').trim()}}
 function ghLatest(repo){
   return fetch('https://api.github.com/repos/'+repo+'/releases/latest',{headers:{Accept:'application/vnd.github+json'}})
