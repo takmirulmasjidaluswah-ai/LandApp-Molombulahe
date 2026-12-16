@@ -95,7 +95,31 @@ public final class Notif {
         if (!o.optBoolean("aktif", true)) return;
         boolean heads = o.optBoolean("melayang", true);
         JSONArray items = o.optJSONArray("items");
-        if (items == null) return;
+        if (items == null) items = new JSONArray();
+
+        // Kode versi server & APK terbaru (diatur di Config: notif_versi)
+        JSONObject vi = o.optJSONObject("versi");
+        if (vi != null && vi.optBoolean("aktif", false)) {
+            String repo = vi.optString("repo", "");
+            if (!VersiInfo.validRepo(repo)) repo = BuildConfig.GITHUB_REPO;
+            String manual = vi.optString("apk", "");
+            String gh = "";
+            if (VersiInfo.normVer(manual).length() == 0 && VersiInfo.validRepo(repo)) {
+                try {
+                    gh = new JSONObject(http("https://api.github.com/repos/" + repo + "/releases/latest")).optString("tag_name", "");
+                } catch (Exception ignored) {
+                }
+            }
+            String[] vv = VersiInfo.build(vi.optString("server", ""), manual, gh, repo);
+            if (vv != null) {
+                JSONObject it = new JSONObject();
+                it.put("id", vv[0]);
+                it.put("title", vv[1]);
+                it.put("body", vv[2]);
+                it.put("link", vv[3]);
+                items.put(it);
+            }
+        }
 
         SharedPreferences sp = sp(c);
         Set<String> seen = new HashSet<String>(sp.getStringSet("seen", new HashSet<String>()));
@@ -151,6 +175,7 @@ public final class Notif {
         h.setReadTimeout(20000);
         h.setInstanceFollowRedirects(true);
         h.setRequestProperty("Accept", "application/json");
+        h.setRequestProperty("User-Agent", "SID-Desa-App");
         int code = h.getResponseCode();
         if (code >= 400) throw new IOException("HTTP " + code);
         InputStream in = h.getInputStream();
