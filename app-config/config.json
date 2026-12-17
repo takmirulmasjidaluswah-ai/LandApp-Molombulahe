@@ -6,5 +6,6 @@
   "icon_background": "#FFFFFF",
   "version_prefix": "1.0",
   "notif_interval_minutes": 15,
-  "icon_logo_persen": 50
+  "icon_logo_persen": 50,
+  "kamera_depan_url": []
 }

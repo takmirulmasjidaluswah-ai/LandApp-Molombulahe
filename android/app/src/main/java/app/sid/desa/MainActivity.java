@@ -3,6 +3,7 @@ package app.sid.desa;
 import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -10,7 +11,10 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Message;
+import android.provider.MediaStore;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -21,8 +25,11 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 
 import org.json.JSONObject;
+
+import java.io.File;
 
 /**
  * Cangkang aplikasi: menampilkan web app Apps Script (/exec) di dalam iframe,
@@ -30,12 +37,19 @@ import org.json.JSONObject;
  * Semua tautan /exec lain juga dibuka dengan cara yang sama.
  */
 public class MainActivity extends Activity {
-    static final int REQ_FILE = 1, REQ_PERM = 2, REQ_GEO = 3, REQ_NOTIF = 4;
+    static final int REQ_FILE = 1, REQ_PERM = 2, REQ_GEO = 3, REQ_NOTIF = 4, REQ_CAMPERM = 6;
     static final String BASE = "https://sid.app/";
 
     WebView web;
+    FrameLayout rootView;
+    Splash splash;
+    final Handler ui = new Handler(Looper.getMainLooper());
     boolean wrapperMode;
     ValueCallback<Uri[]> fileCb;
+    WebChromeClient.FileChooserParams pendingParams;
+    File camFile;
+    Uri camUri;
+    String pageUrl = "";
     PermissionRequest pendingReq;
     GeolocationPermissions.Callback geoCb;
     String geoOrigin;
@@ -113,12 +127,31 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {
         }
         String link = getIntent().getStringExtra("url");
+        pageUrl = link != null && link.length() > 0 ? link : BuildConfig.EXEC_URL;
         boolean linkMode = link != null && link.length() > 0;
         wrapperMode = !linkMode || isExec(link);
 
         web = new WebView(this);
-        setContentView(web);
+        rootView = new FrameLayout(this);
+        rootView.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(rootView);
         setup(web, wrapperMode);
+
+        if (wrapperMode) {                       // layar pembuka beranimasi sampai halaman web siap
+            int theme = Color.parseColor("#3F8F12");
+            try {
+                theme = Color.parseColor(BuildConfig.THEME_COLOR);
+            } catch (Exception ignored) {
+            }
+            splash = new Splash(this, getString(R.string.app_name), theme, R.drawable.logo);
+            rootView.addView(splash.view(), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            ui.postDelayed(new Runnable() {          // pengaman: tutup walau halaman tidak memberi tanda
+                @Override
+                public void run() {
+                    hideSplash();
+                }
+            }, linkMode ? 4000 : 15000);
+        }
 
         if (!linkMode) {
             web.loadDataWithBaseURL(BASE, wrapper(BuildConfig.EXEC_URL), "text/html", "utf-8", null);
@@ -191,12 +224,13 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
-                try {
-                    startActivityForResult(p.createIntent(), REQ_FILE);
-                } catch (Exception e) {
-                    fileCb = null;
-                    return false;
+                pendingParams = p;
+                // Foto: tawarkan kamera + galeri (atau langsung kamera depan bila halaman meminta capture)
+                if (CameraPolicy.wantsImage(p.getAcceptTypes()) && !has(Manifest.permission.CAMERA)) {
+                    requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMPERM);   // lanjut di onRequestPermissionsResult
+                    return true;
                 }
+                launchChooser(p, CameraPolicy.wantsImage(p.getAcceptTypes()));
                 return true;
             }
 
@@ -250,6 +284,63 @@ public class MainActivity extends Activity {
         if (withBridge) w.addJavascriptInterface(new Bridge(), "AndroidApp");
     }
 
+    /** Intent kamera: hasil foto ditulis ke CamProvider; kamera depan bila diminta (selfie). */
+    Intent cameraIntent(boolean front) {
+        try {
+            File dir = new File(getCacheDir(), "cam");
+            dir.mkdirs();
+            File[] old = dir.listFiles();
+            if (old != null) for (File f : old) if (System.currentTimeMillis() - f.lastModified() > 86400000L) f.delete();
+            camFile = new File(dir, "foto_" + System.currentTimeMillis() + ".jpg");
+            camUri = Uri.parse("content://" + getPackageName() + ".cam/cam/" + camFile.getName());
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            i.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
+            if (front) {
+                i.putExtra("android.intent.extras.CAMERA_FACING", 1);
+                i.putExtra("android.intent.extras.LENS_FACING_FRONT", 1);
+                i.putExtra("android.intent.extra.USE_FRONT_CAMERA", true);
+            }
+            i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.setClipData(ClipData.newRawUri("foto", camUri));
+            return i;
+        } catch (Exception e) {
+            camFile = null;
+            camUri = null;
+            return null;
+        }
+    }
+
+    void launchChooser(WebChromeClient.FileChooserParams p, boolean camera) {
+        try {
+            Intent cam = null;
+            if (camera) {
+                boolean front = CameraPolicy.preferFront(p.isCaptureEnabled(), pageUrl, BuildConfig.FRONT_CAMERA_URLS);
+                cam = cameraIntent(front);
+                if (cam != null && p.isCaptureEnabled()) {      // selfie: langsung kamera depan
+                    try {
+                        startActivityForResult(cam, REQ_FILE);
+                        return;
+                    } catch (Exception noCamera) {
+                        cam = null;
+                    }
+                }
+            }
+            Intent content = p.createIntent();
+            if (cam != null) {                                 // pilihan: kamera atau galeri/berkas
+                Intent chooser = Intent.createChooser(content, "Pilih foto atau ambil dengan kamera");
+                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+                startActivityForResult(chooser, REQ_FILE);
+            } else {
+                startActivityForResult(content, REQ_FILE);
+            }
+        } catch (Exception e) {
+            if (fileCb != null) {
+                fileCb.onReceiveValue(null);
+                fileCb = null;
+            }
+        }
+    }
+
     void askNotifPerm() {
         if (Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS) && Notif.enabled(this)) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
@@ -271,14 +362,34 @@ public class MainActivity extends Activity {
             geoCb = null;
         }
         if (code == REQ_NOTIF && ok) Notif.pollAsync(this);
+        if (code == REQ_CAMPERM) {
+            WebChromeClient.FileChooserParams pp = pendingParams;
+            pendingParams = null;
+            if (pp != null && fileCb != null) launchChooser(pp, ok);    // ditolak: tetap bisa memilih dari galeri
+        }
     }
 
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == REQ_FILE && fileCb != null) {
-            fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            Uri[] result = null;
+            if (res == RESULT_OK) {
+                if (data != null && (data.getData() != null || data.getClipData() != null)) {
+                    result = WebChromeClient.FileChooserParams.parseResult(res, data);      // dipilih dari galeri/berkas
+                } else if (camFile != null && camFile.length() > 0 && camUri != null) {
+                    result = new Uri[]{camUri};                                            // hasil kamera
+                }
+            }
+            fileCb.onReceiveValue(result);
             fileCb = null;
+        }
+    }
+
+    void hideSplash() {
+        if (splash != null) {
+            splash.hide();
+            splash = null;
         }
     }
 
@@ -290,6 +401,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        ui.removeCallbacksAndMessages(null);
         if (web != null) web.destroy();
         super.onDestroy();
     }
@@ -312,6 +424,17 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return "{\"app\":true}";
             }
+        }
+
+        /** Dipanggil halaman web begitu layar pembuka webnya tampil: layar pembuka native memudar mulus ke sana. */
+        @JavascriptInterface
+        public void ready() {
+            ui.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    hideSplash();
+                }
+            }, 350);
         }
 
         @JavascriptInterface

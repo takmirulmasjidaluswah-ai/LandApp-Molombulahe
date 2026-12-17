@@ -18,12 +18,20 @@ Ubah config/logo atau tekan *Run workflow*. Rilis baru terbit otomatis. Di aplik
 **Jangan hapus folder `keystore/`**: itu kunci penanda tangan. Tanpa kunci yang sama, APK baru tidak bisa dipasang menimpa yang lama.
 
 ## Setelah APK jadi
-Tempel `apps-script/Code.gs` dan `apps-script/Index.html` (v1.13.1) ke proyek Apps Script, lalu *Deploy > Manage deployments > Edit > New version*. Ini diperlukan untuk notifikasi dan info update. Akses Web App harus **Anyone**.
+Tempel `apps-script/Code.gs` dan `apps-script/Index.html` (v1.15.0) ke proyek Apps Script, lalu *Deploy > Manage deployments > Edit > New version*. Ini diperlukan untuk notifikasi dan info update. Akses Web App harus **Anyone**.
 
 ## Yang dilakukan aplikasi
 - **Tanpa spanduk Google**: /exec dimuat di dalam bingkai (iframe), seperti saat disematkan di Google Sites. Semua tautan /exec lain di dalam aplikasi dibuka dengan cara yang sama.
 - **Notifikasi**: HP memeriksa pesan baru tiap sekitar 15 menit (batas Android) dan menampilkannya melayang. Jenis pesan diatur admin di panel Admin; setiap pengguna bisa mematikannya di menu roda gigi > Notifikasi.
 - **Ikon**: lebar logo 50% dari kanvas ikon (atur lewat `icon_logo_persen` di config.json, 30 sampai 70). Pengaman otomatis memperkecil logo bila ada bagian lambang yang keluar dari zona aman ikon, sehingga tidak terpotong di bentuk ikon apa pun.
+
+## Layar pembuka (launcher)
+Saat dibuka, aplikasi menampilkan logo beranimasi (membal, cincin riak, busur berputar, kilau) sehingga tidak ada layar kosong selama data dimuat. Di APK ada layar pembuka native yang memudar mulus ke layar pembuka web. Bisa dimatikan lewat `splash_aktif` = `false` di sheet Config.
+
+## Kamera dan galeri (aplikasi Absensi dan Kinerja)
+- Tombol unggah foto kini menawarkan **kamera atau galeri**. Bila halaman meminta langsung kamera (atribut `capture`, seperti selfie absensi), kamera **depan** terbuka langsung.
+- Izin Kamera dan Lokasi diminta saat pertama dipakai. Jika izin Kamera ditolak, pilihan galeri tetap bisa dipakai.
+- Jika selfie Anda memakai tombol unggah biasa (tanpa `capture`) tetapi kamera depan diinginkan, isi `kamera_depan_url` di `app-config/config.json` dengan potongan alamat aplikasi Absensi, misalnya `["AKfycbxxxxxxxx"]` (bagian ID pada link /exec-nya).
 
 ## Alamat tanpa spanduk untuk peramban (GitHub Pages)
 Build juga membuat halaman pembungkus yang membuka /exec di dalam bingkai, sehingga **di peramban pun spanduk Google tidak tampil**.
@@ -39,6 +47,9 @@ Kunci berikut muncul otomatis di sheet **Config** (dengan kolom Keterangan) sete
 - `github_repo`: repo berisi rilis APK, format `pemilik/nama-repo`. Kosong = memakai repo bawaan APK.
 - `apk_cek_update`: `true`/`false`, menampilkan info update dan tautan unduh di bagian bawah aplikasi.
 - `apk_url` dan `apk_versi`: opsional, menimpa tautan dan versi dari GitHub (mis. jika repo Private).
+- `info_versi`: `true`/`false`, menambahkan kode versi (`Server v... • APK v...`) ke teks berjalan, tanpa kalimat penjelasan.
+- `notif_versi`: `true`/`false`, mengirim kode versi yang sama sebagai notifikasi melayang bila ada versi baru.
+- Isian `apk_url` dan `apk_versi` yang tidak valid (mis. `true`) diabaikan dan dibersihkan otomatis. Versi harus berbentuk `v1.0.12`, tautan harus diawali `https://`.
 - Tombol **Uji pengecekan versi** menampilkan sumber, versi terbaru, dan tautan unduhan yang akan dipakai.
 
 ## Jika build gagal

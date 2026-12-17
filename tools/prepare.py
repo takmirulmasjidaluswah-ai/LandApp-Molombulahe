@@ -59,6 +59,12 @@ def main():
     if not 0.30 <= logo_ratio <= 0.70:
         fail(f"'icon_logo_persen' harus antara 30 dan 70 (isi sekarang: {logo_ratio * 100:g})")
 
+    fc = cfg.get("kamera_depan_url", [])
+    fc = [x.strip() for x in (fc.split(",") if isinstance(fc, str) else fc) if str(x).strip()]
+    if any(re.search(r'["\\\s]', x) for x in fc):
+        fail("'kamera_depan_url' berisi potongan alamat tanpa spasi/tanda kutip, mis. [\"AKfycbxyz\"]")
+    front_cam = ",".join(fc)
+
     run = int(os.environ.get("GITHUB_RUN_NUMBER", "1") or 1)
     version_name = f"{prefix}.{run}"
     version_code = max(1, int(time.time() // 60) - 29_000_000)   # selalu naik, aman walau repo dibuat ulang
@@ -68,7 +74,7 @@ def main():
     props = {
         "package_id": pkg, "exec_url": exec_url, "version_name": version_name,
         "version_code": version_code, "github_repo": repo, "theme_color": theme,
-        "notif_interval": interval, "keystore_password": "sidkeystore",
+        "notif_interval": interval, "keystore_password": "sidkeystore", "front_camera_urls": front_cam,
     }
     with open(os.path.join(ROOT, "android", "generated.properties"), "w", encoding="utf-8") as f:
         for k, v in props.items():

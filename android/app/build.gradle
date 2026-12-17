@@ -25,6 +25,7 @@ android {
         buildConfigField 'String', 'GITHUB_REPO', "\"${p('github_repo', '')}\""
         buildConfigField 'String', 'THEME_COLOR', "\"${p('theme_color', '#3F8F12')}\""
         buildConfigField 'int', 'NOTIF_INTERVAL', p('notif_interval', '15')
+        buildConfigField 'String', 'FRONT_CAMERA_URLS', "\"${p('front_camera_urls', '')}\""
     }
 
     buildFeatures {

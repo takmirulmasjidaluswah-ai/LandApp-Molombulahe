@@ -3,8 +3,8 @@
  * Langkah: tempel file ini sebagai Code.gs, jalankan setup() sekali, lalu Deploy > Web app.
  */
 // ===== VERSI (harus sama dengan di Index.html; naik setiap build) =====
-const APP_VERSION = '1.13.1';
-const APP_BUILD = '20261215.3';
+const APP_VERSION = '1.15.0';
+const APP_BUILD = '20261215.5';
 const SS = () => SpreadsheetApp.getActiveSpreadsheet();
 // Link khusus: #beranda, #tema, #admin. Selain itu = URL biasa.
 const NAV_DEF = [['Beranda', 'home', '#beranda'], ['Tema', 'palette', '#tema'], ['Admin', 'settings', '#admin']];
@@ -466,7 +466,12 @@ function notifApi_() {
     const b = rows_('Banner').map(x => x.Gambar).join('|');
     if (b) items.push({ id: 'bn-' + h(b), title: 'Banner baru', body: 'Ada pembaruan banner di aplikasi.', link: '' });
   }
-  return { ok: true, v: APP_VERSION, aktif: flag('notif_aktif', true), melayang: flag('notif_melayang', true), items: items };
+  const verOk = s => { s = String(s == null ? '' : s).trim(); return /^v?\d+(\.\d+)*$/.test(s) ? (s.charAt(0) === 'v' ? s : 'v' + s) : ''; };
+  return {
+    ok: true, v: APP_VERSION, aktif: flag('notif_aktif', true), melayang: flag('notif_melayang', true), items: items,
+    // kode versi untuk notifikasi: server + APK (manual jika diisi, selain itu dibaca aplikasi dari GitHub)
+    versi: { aktif: flag('notif_versi', true), server: 'v' + APP_VERSION, apk: verOk(c.apk_versi), repo: String(c.github_repo || '').trim() }
+  };
 }
 function saveNotif(pw, n) {
   auth_(pw, n.ID ? 'notif_edit' : 'notif_add');
@@ -505,7 +510,10 @@ const CONFIG_DEFAULTS = [
   ['apk_cek_update', 'true', 'true/false: tampilkan info update dan tautan unduh APK di bagian bawah aplikasi'],
   ['apk_url', '', 'Opsional: tautan unduh APK langsung (menimpa tautan dari GitHub)'],
   ['apk_versi', '', 'Opsional: versi terbaru manual, contoh v1.0.12 (menimpa versi dari GitHub)'],
-  ['web_url', '', 'Opsional: alamat halaman GitHub Pages tanpa spanduk Google']
+  ['web_url', '', 'Opsional: alamat halaman GitHub Pages tanpa spanduk Google'],
+  ['splash_aktif', 'true', 'true/false: tampilkan layar pembuka (launcher) beranimasi saat aplikasi dibuka'],
+  ['info_versi', 'true', 'true/false: tampilkan kode versi server dan APK terbaru pada teks berjalan (Info)'],
+  ['notif_versi', 'true', 'true/false: kirim kode versi server dan APK terbaru sebagai notifikasi (melayang)']
 ];
 function ensureConfigKeys_() {
   const sh = SS().getSheetByName('Config');
@@ -516,5 +524,10 @@ function ensureConfigKeys_() {
     const i = v.findIndex((r, ix) => ix > 0 && String(r[0]) === d[0]);
     if (i < 0) sh.appendRow(d);
     else if (!String(v[i][2] || '')) sh.getRange(i + 1, 3).setValue(d[2]);
+  });
+  // Bersihkan isian teks yang keliru terisi true/false (mis. terisi otomatis ke bawah oleh Spreadsheet)
+  ['apk_url', 'apk_versi', 'github_repo', 'web_url'].forEach(k => {
+    const i = v.findIndex((r, ix) => ix > 0 && String(r[0]) === k);
+    if (i > 0 && ['true', 'false'].indexOf(String(v[i][1]).trim().toLowerCase()) >= 0) sh.getRange(i + 1, 2).setValue('');
   });
 }
