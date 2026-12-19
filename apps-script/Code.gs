@@ -3,8 +3,8 @@
  * Langkah: tempel file ini sebagai Code.gs, jalankan setup() sekali, lalu Deploy > Web app.
  */
 // ===== VERSI (harus sama dengan di Index.html; naik setiap build) =====
-const APP_VERSION = '1.15.0';
-const APP_BUILD = '20261215.5';
+const APP_VERSION = '1.16.0';
+const APP_BUILD = '20261215.8';
 const SS = () => SpreadsheetApp.getActiveSpreadsheet();
 // Link khusus: #beranda, #tema, #admin. Selain itu = URL biasa.
 const NAV_DEF = [['Beranda', 'home', '#beranda'], ['Tema', 'palette', '#tema'], ['Admin', 'settings', '#admin']];
@@ -16,7 +16,14 @@ function doGet(e) {
     try { out = notifApi_(); } catch (err) { out = { ok: false, error: String(err.message), items: [] }; }
     return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
   }
-  return HtmlService.createHtmlOutputFromFile('Index')
+  // Sisipkan tema bawaan (sheet Config) ke halaman agar layar pembuka sudah berwarna tema sejak tampilan pertama
+  let tema = 'hijau';
+  try {
+    const t = String(cfg_().tema || '').trim().toLowerCase();
+    if (['hijau', 'laut', 'senja', 'sunset', 'merah', 'tosca', 'gelap'].indexOf(t) >= 0) tema = t;
+  } catch (err) {}
+  const html = HtmlService.createHtmlOutputFromFile('Index').getContent().split('__TEMA_BAWAAN__').join(tema);
+  return HtmlService.createHtmlOutput(html)
     .setTitle('Sistem Informasi Desa')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
@@ -470,7 +477,8 @@ function notifApi_() {
   return {
     ok: true, v: APP_VERSION, aktif: flag('notif_aktif', true), melayang: flag('notif_melayang', true), items: items,
     // kode versi untuk notifikasi: server + APK (manual jika diisi, selain itu dibaca aplikasi dari GitHub)
-    versi: { aktif: flag('notif_versi', true), server: 'v' + APP_VERSION, apk: verOk(c.apk_versi), repo: String(c.github_repo || '').trim() }
+    versi: { aktif: flag('notif_versi', true), server: 'v' + APP_VERSION, apk: verOk(c.apk_versi), repo: String(c.github_repo || '').trim(),
+      url: /^https:\/\/[^\s"<>]+$/.test(String(c.apk_url || '').trim()) ? String(c.apk_url).trim() : '' }
   };
 }
 function saveNotif(pw, n) {

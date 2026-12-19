@@ -18,7 +18,7 @@ Ubah config/logo atau tekan *Run workflow*. Rilis baru terbit otomatis. Di aplik
 **Jangan hapus folder `keystore/`**: itu kunci penanda tangan. Tanpa kunci yang sama, APK baru tidak bisa dipasang menimpa yang lama.
 
 ## Setelah APK jadi
-Tempel `apps-script/Code.gs` dan `apps-script/Index.html` (v1.15.0) ke proyek Apps Script, lalu *Deploy > Manage deployments > Edit > New version*. Ini diperlukan untuk notifikasi dan info update. Akses Web App harus **Anyone**.
+Tempel `apps-script/Code.gs` dan `apps-script/Index.html` (v1.16.0) ke proyek Apps Script, lalu *Deploy > Manage deployments > Edit > New version*. Ini diperlukan untuk notifikasi dan info update. Akses Web App harus **Anyone**.
 
 ## Yang dilakukan aplikasi
 - **Tanpa spanduk Google**: /exec dimuat di dalam bingkai (iframe), seperti saat disematkan di Google Sites. Semua tautan /exec lain di dalam aplikasi dibuka dengan cara yang sama.
@@ -27,6 +27,12 @@ Tempel `apps-script/Code.gs` dan `apps-script/Index.html` (v1.15.0) ke proyek Ap
 
 ## Layar pembuka (launcher)
 Saat dibuka, aplikasi menampilkan logo beranimasi (membal, cincin riak, busur berputar, kilau) sehingga tidak ada layar kosong selama data dimuat. Di APK ada layar pembuka native yang memudar mulus ke layar pembuka web. Bisa dimatikan lewat `splash_aktif` = `false` di sheet Config.
+
+## Warna launcher, menu bawah, dan peringatan update
+- **Warna layar pembuka** mengikuti tema aplikasi (pilihan pengguna, lalu tema bawaan di sheet Config `tema`). APK mengingat warna tema terakhir untuk status bar dan layar pembuka pada pembukaan berikutnya; untuk pembukaan pertama, samakan `theme_color` di config.json dengan tema bawaan.
+- **Menu navigasi bawah** hanya tampil di perangkat mobile (layar sentuh) dan selalu di APK. Di desktop, Tema dan Panel admin tetap ada di menu roda gigi.
+- **Peringatan update**: bila APK terpasang lebih lama dari rilis terbaru, teks berjalan dan notifikasi melayang menampilkan "Segera Update Aplikasinya, versi terinstall saat ini ..., versi terbaru ...". Notifikasi muncul sekali untuk setiap versi baru, dan mengetuknya membuka unduhan APK. Diatur oleh `info_versi` dan `notif_versi` di sheet Config.
+- **Website**: bagian bawah menampilkan "Unduh aplikasi Android (vX)" beserta baris "sumber: pemilik/repo · nama-file.apk".
 
 ## Kamera dan galeri (aplikasi Absensi dan Kinerja)
 - Tombol unggah foto kini menawarkan **kamera atau galeri**. Bila halaman meminta langsung kamera (atribut `capture`, seperti selfie absensi), kamera **depan** terbuka langsung.

@@ -104,13 +104,25 @@ public final class Notif {
             if (!VersiInfo.validRepo(repo)) repo = BuildConfig.GITHUB_REPO;
             String manual = vi.optString("apk", "");
             String gh = "";
+            String direct = vi.optString("url", "");
             if (VersiInfo.normVer(manual).length() == 0 && VersiInfo.validRepo(repo)) {
                 try {
-                    gh = new JSONObject(http("https://api.github.com/repos/" + repo + "/releases/latest")).optString("tag_name", "");
+                    JSONObject rel = new JSONObject(http("https://api.github.com/repos/" + repo + "/releases/latest"));
+                    gh = rel.optString("tag_name", "");
+                    JSONArray as = rel.optJSONArray("assets");
+                    if (as != null && direct.length() == 0) {
+                        for (int k = 0; k < as.length(); k++) {
+                            JSONObject asset = as.getJSONObject(k);
+                            if (asset.optString("name", "").toLowerCase().endsWith(".apk")) {
+                                direct = asset.optString("browser_download_url", "");
+                                break;
+                            }
+                        }
+                    }
                 } catch (Exception ignored) {
                 }
             }
-            String[] vv = VersiInfo.build(vi.optString("server", ""), manual, gh, repo);
+            String[] vv = VersiInfo.build(vi.optString("server", ""), manual, gh, repo, BuildConfig.VERSION_NAME, direct);
             if (vv != null) {
                 JSONObject it = new JSONObject();
                 it.put("id", vv[0]);

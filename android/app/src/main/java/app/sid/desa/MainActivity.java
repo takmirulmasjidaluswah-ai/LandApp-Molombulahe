@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -118,12 +119,29 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    /** Warna tema: nilai tersimpan dari halaman web, jika tidak ada pakai THEME_COLOR bawaan. */
+    int themeColor() {
+        String saved = Notif.sp(this).getString("theme_color", BuildConfig.THEME_COLOR);
+        try {
+            return Color.parseColor(saved);
+        } catch (Exception e) {
+            try {
+                return Color.parseColor(BuildConfig.THEME_COLOR);
+            } catch (Exception e2) {
+                return Color.parseColor("#3F8F12");
+            }
+        }
+    }
+
     // ---------- siklus hidup ----------
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // Warna tema terakhir yang diberitahukan halaman web (mengikuti tema aplikasi); awal: dari config.json
+        int theme = themeColor();
         try {
-            getWindow().setStatusBarColor(Color.parseColor(BuildConfig.THEME_COLOR));
+            getWindow().setStatusBarColor(theme);
+            getWindow().setBackgroundDrawable(new ColorDrawable(theme));
         } catch (Exception ignored) {
         }
         String link = getIntent().getStringExtra("url");
@@ -138,11 +156,6 @@ public class MainActivity extends Activity {
         setup(web, wrapperMode);
 
         if (wrapperMode) {                       // layar pembuka beranimasi sampai halaman web siap
-            int theme = Color.parseColor("#3F8F12");
-            try {
-                theme = Color.parseColor(BuildConfig.THEME_COLOR);
-            } catch (Exception ignored) {
-            }
             splash = new Splash(this, getString(R.string.app_name), theme, R.drawable.logo);
             rootView.addView(splash.view(), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
             ui.postDelayed(new Runnable() {          // pengaman: tutup walau halaman tidak memberi tanda
@@ -435,6 +448,22 @@ public class MainActivity extends Activity {
                     hideSplash();
                 }
             }, 350);
+        }
+
+        /** Halaman web memberi tahu warna tema (#RRGGBB): dipakai untuk status bar dan layar pembuka pada pembukaan berikutnya. */
+        @JavascriptInterface
+        public void setTheme(final String hex) {
+            if (hex == null || !hex.matches("#[0-9a-fA-F]{6}")) return;
+            Notif.sp(MainActivity.this).edit().putString("theme_color", hex).apply();
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        getWindow().setStatusBarColor(Color.parseColor(hex));
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
         }
 
         @JavascriptInterface
