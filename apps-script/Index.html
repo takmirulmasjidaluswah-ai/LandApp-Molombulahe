@@ -262,11 +262,12 @@ body{padding-bottom:36px}
 @media (hover:none) and (pointer:coarse){nav#nv{display:flex}body{padding-bottom:calc(116px + env(safe-area-inset-bottom,0px))}}
 html.mob nav#nv{display:flex}
 html.mob body{padding-bottom:calc(116px + env(safe-area-inset-bottom,0px))}
+.upd.err{font-size:12px;color:#8a6d00;background:#fff8e1;cursor:pointer}
 </style>
 <script>
 /* Pemantau awal: tetap bekerja walau skrip utama gagal/terpotong */
 (function(){
-  var B='1.16.0 · 20261215.8',errs=[];window.__errs=errs;
+  var B='1.16.1 · 20261215.9',errs=[];window.__errs=errs;
   window.addEventListener('error',function(e){errs.push((e.message||'error')+(e.lineno?' (baris '+e.lineno+':'+e.colno+')':''))});
   window.addEventListener('unhandledrejection',function(e){errs.push('Promise: '+((e.reason&&e.reason.message)||e.reason))});
   function box(title,body){
@@ -512,8 +513,8 @@ function ico(v){const k=String(v==null?'':v).replace(/\uFE0F/g,'').trim(),n=ICON
 function buildPick(){['pk1:mIk','pk2:nIk'].forEach(s=>{const[p,i]=s.split(':');$(p).innerHTML=Object.keys(ICONS).map(k=>`<button type="button" title="${k}" data-k="${k}" data-t="${i}">${ico(k)}</button>`).join('');
   $(p).onclick=e=>{const b=e.target.closest('button');if(b)$(b.dataset.t).value=b.dataset.k}})}
 window.__main=1;
-const APP_VERSION='1.16.0',APP_BUILD='20261215.8';
-const CHANGES=[['1.16.0','Warna layar pembuka mengikuti tema aplikasi; menu navigasi bawah hanya di perangkat mobile; info sumber unduhan APK di website; peringatan "Segera Update Aplikasinya" di teks berjalan dan notifikasi'],['1.15.0','Layar pembuka (launcher) beranimasi dengan logo, di web dan di APK'],['1.14.0','Kode versi server & APK di teks berjalan dan notifikasi melayang; isian versi/tautan manual divalidasi'],['1.13.1','Repo APK terisi otomatis ke Config saat superadmin login di APK, sehingga info versi tampil juga di link /exec'],['1.13.0','Pengaturan update APK di sheet Config (repo, tautan & versi manual, uji pengecekan)'],['1.12.1','Perbaikan galat sintaks: peta cadangan dibuat lewat DOM, tanpa teks tag di dalam skrip'],['1.12.0','Halaman GitHub Pages tanpa spanduk: tautan /exec dibuka lewat pembungkus'],['1.11.0','Aplikasi Android (APK) via GitHub, notifikasi melayang, info update APK'],['1.10.2','Mode pratinjau: file bisa dibuka di luar Apps Script dengan data contoh'],['1.10.1','Pemantau kegagalan: pesan penyebab tampil di layar'],['1.10.0','Penanda versi, pesan diagnosa database, peta tahan format JSON'],['1.9.0','MOU admin pratinjau, Peta Desa'],['1.8.0','Peran Admin & Superadmin'],['1.7.0','Transisi banner + mode acak'],['1.6.0','MOU kerjasama'],['1.5.0','Banner dari Google Drive'],['1.4.0','Ikon garis SVG'],['1.3.0','Tampilan responsif'],['1.2.0','Tombol pintasan'],['1.1.0','Pilihan tema'],['1.0.0','Versi awal']];
+const APP_VERSION='1.16.1',APP_BUILD='20261215.9';
+const CHANGES=[['1.16.1','Pengecekan update lebih andal: isian repo keliru diabaikan, sumber latest.json di GitHub Pages, pesan galat terlihat'],['1.16.0','Warna layar pembuka mengikuti tema aplikasi; menu navigasi bawah hanya di perangkat mobile; info sumber unduhan APK di website; peringatan "Segera Update Aplikasinya" di teks berjalan dan notifikasi'],['1.15.0','Layar pembuka (launcher) beranimasi dengan logo, di web dan di APK'],['1.14.0','Kode versi server & APK di teks berjalan dan notifikasi melayang; isian versi/tautan manual divalidasi'],['1.13.1','Repo APK terisi otomatis ke Config saat superadmin login di APK, sehingga info versi tampil juga di link /exec'],['1.13.0','Pengaturan update APK di sheet Config (repo, tautan & versi manual, uji pengecekan)'],['1.12.1','Perbaikan galat sintaks: peta cadangan dibuat lewat DOM, tanpa teks tag di dalam skrip'],['1.12.0','Halaman GitHub Pages tanpa spanduk: tautan /exec dibuka lewat pembungkus'],['1.11.0','Aplikasi Android (APK) via GitHub, notifikasi melayang, info update APK'],['1.10.2','Mode pratinjau: file bisa dibuka di luar Apps Script dengan data contoh'],['1.10.1','Pemantau kegagalan: pesan penyebab tampil di layar'],['1.10.0','Penanda versi, pesan diagnosa database, peta tahan format JSON'],['1.9.0','MOU admin pratinjau, Peta Desa'],['1.8.0','Peran Admin & Superadmin'],['1.7.0','Transisi banner + mode acak'],['1.6.0','MOU kerjasama'],['1.5.0','Banner dari Google Drive'],['1.4.0','Ikon garis SVG'],['1.3.0','Tampilan responsif'],['1.2.0','Tombol pintasan'],['1.1.0','Pilihan tema'],['1.0.0','Versi awal']];
 
 /* ===== Mode pratinjau: dibuka di luar Apps Script (mis. pratinjau file) -> data contoh ===== */
 const PREVIEW=typeof google==='undefined'||!google.script;
@@ -639,7 +640,7 @@ function fillAdmin(){
   $('lg').style.display='none';$('ad').style.display='block';gate();
   $('ml').innerHTML=A.menu.map(m=>{const on=m.Aktif===true||String(m.Aktif).toUpperCase()==='TRUE';return `<div class="row"><span class="ri">${ico(m.Ikon)}</span><div class="n">${esc(m.Label)}<small>${esc(m.Link)||'(tanpa link)'}</small></div><button class="sg ${on?'on':''}" onclick="tg('${m.ID}',${!on})"></button><button onclick="ed('${m.ID}')">✏️</button>${can('menu_delete')?`<button onclick="del('${m.ID}')">🗑️</button>`:''}</div>`}).join('');
   $('nl').innerHTML=(A.nav||[]).map(m=>{const on=m.Aktif===true||String(m.Aktif).toUpperCase()==='TRUE';return `<div class="row"><span class="ri">${ico(m.Ikon)}</span><div class="n">${esc(m.Label)}<small>${esc(m.Link)}</small></div><button class="sg ${on?'on':''}" onclick="tgN('${m.ID}',${!on})"></button><button onclick="edN('${m.ID}')">✏️</button>${can('nav_delete')?`<button onclick="delN('${m.ID}')">🗑️</button>`:''}</div>`}).join('')||'<p style="font-size:13px;color:var(--mut)">Belum ada tombol. Tambahkan di bawah.</p>';
-  const c=A.config;$('cN').value=c.nama_app||'';$('cS').value=c.subtitle||'';$('cL').value=c.logo||'';$('cI').value=c.info||'';$('cT').value=c.tema||'hijau';$('cE').value=c.banner_efek||'elegan';$('cNa').value=flag(c.notif_aktif,true)?'true':'false';$('cNm').value=flag(c.notif_melayang,true)?'true':'false';$('cNp').checked=flag(c.notif_pengumuman,true);$('cNi').checked=flag(c.notif_info,true);$('cNb').checked=flag(c.notif_banner,false);$('cNv').checked=flag(c.notif_versi,true);$('cIv').checked=flag(c.info_versi,true);$('cSp').checked=flag(c.splash_aktif,true);$('cG').value=c.github_repo||((appInfo()||{}).repo||'');$('cW').value=c.web_url||'';$('cAc').value=flag(c.apk_cek_update,true)?'true':'false';$('cAu').value=c.apk_url||'';$('cAv').value=c.apk_versi||'';{const r=String(c.github_repo||'');$('cWh').textContent=/^[\w.-]+\/[\w.-]+$/.test(r)?'Saran alamat: https://'+r.split('/')[0].toLowerCase()+'.github.io/'+r.split('/')[1]+'/  (aktifkan dulu di GitHub: Settings > Pages > Source: GitHub Actions)':'Isi repo GitHub di atas untuk melihat saran alamat.'}$('cM').value=(()=>{const p=parsePeta(c.peta);return p?JSON.stringify(p,null,2):(c.peta?String(c.peta):JSON.stringify(PETA_DEF,null,2))})();$('bl').innerHTML=(A.banner||[]).map((u,i)=>`<div class="row"><img class="bt" src="${esc(u)}" referrerpolicy="no-referrer" alt=""><div class="n">Banner ${i+1}</div><button ${i?'':'disabled'} onclick="mvB(${i},-1)" aria-label="Naik">▲</button><button ${i<A.banner.length-1?'':'disabled'} onclick="mvB(${i},1)" aria-label="Turun">▼</button>${can('banner_delete')?`<button onclick="delB(${i})" aria-label="Hapus">🗑️</button>`:''}</div>`).join('')||'<p style="font-size:13px;color:var(--mut)">Belum ada banner.</p>';
+  const c=A.config;$('cN').value=c.nama_app||'';$('cS').value=c.subtitle||'';$('cL').value=c.logo||'';$('cI').value=c.info||'';$('cT').value=c.tema||'hijau';$('cE').value=c.banner_efek||'elegan';$('cNa').value=flag(c.notif_aktif,true)?'true':'false';$('cNm').value=flag(c.notif_melayang,true)?'true':'false';$('cNp').checked=flag(c.notif_pengumuman,true);$('cNi').checked=flag(c.notif_info,true);$('cNb').checked=flag(c.notif_banner,false);$('cNv').checked=flag(c.notif_versi,true);$('cIv').checked=flag(c.info_versi,true);$('cSp').checked=flag(c.splash_aktif,true);$('cG').value=validRepo(c.github_repo)||((appInfo()||{}).repo||'');$('cW').value=c.web_url||'';$('cAc').value=flag(c.apk_cek_update,true)?'true':'false';$('cAu').value=c.apk_url||'';$('cAv').value=c.apk_versi||'';{const r=String(c.github_repo||'');$('cWh').textContent=/^[\w.-]+\/[\w.-]+$/.test(r)?'Saran alamat: https://'+r.split('/')[0].toLowerCase()+'.github.io/'+r.split('/')[1]+'/  (aktifkan dulu di GitHub: Settings > Pages > Source: GitHub Actions)':'Isi repo GitHub di atas untuk melihat saran alamat.'}$('cM').value=(()=>{const p=parsePeta(c.peta);return p?JSON.stringify(p,null,2):(c.peta?String(c.peta):JSON.stringify(PETA_DEF,null,2))})();$('bl').innerHTML=(A.banner||[]).map((u,i)=>`<div class="row"><img class="bt" src="${esc(u)}" referrerpolicy="no-referrer" alt=""><div class="n">Banner ${i+1}</div><button ${i?'':'disabled'} onclick="mvB(${i},-1)" aria-label="Naik">▲</button><button ${i<A.banner.length-1?'':'disabled'} onclick="mvB(${i},1)" aria-label="Turun">▼</button>${can('banner_delete')?`<button onclick="delB(${i})" aria-label="Hapus">🗑️</button>`:''}</div>`).join('')||'<p style="font-size:13px;color:var(--mut)">Belum ada banner.</p>';
 }
 function sync(r,msg){A=r;fillAdmin();load();if(msg)toast(msg)}
 function find(id){return A.menu.find(m=>m.ID===id)}
@@ -799,7 +800,7 @@ function vcmp(a,b){const x=vnum(a),y=vnum(b);for(let i=0;i<Math.max(x.length,y.l
 function openApk(){if(!UPD)return;if(window.AndroidApp)window.AndroidApp.openUrl(UPD.url);else go(UPD.url,'APK')}
 function autoRepo(){
   const ai=appInfo();if(!ai||!/^[\w.-]+\/[\w.-]+$/.test(ai.repo||'')||!can('config'))return;
-  if(String((A.config&&A.config.github_repo)||'').trim())return;
+  if(validRepo(A.config&&A.config.github_repo))return;
   google.script.run.withSuccessHandler(r=>sync(r,'Repo APK ('+ai.repo+') diisi otomatis di Config')).withFailureHandler(()=>{}).saveConfig(PW,{github_repo:ai.repo});
 }
 function normVer(s){s=String(s==null?'':s).trim();return /^v?\d+(\.\d+)*$/.test(s)?(s.charAt(0)==='v'?s:'v'+s):''}
@@ -817,25 +818,35 @@ function updInfo(){
   const parts=[];if(base)parts.push(esc(base));if(p.length)parts.push(esc(p.join(' • ')));if(hot)parts.push('<span class="hot">'+esc(hot)+'</span>');
   $('inf').innerHTML=parts.join('   •   ');
 }
-function updCfg(){const c=D.config||{};return{on:flag(c.apk_cek_update,true),repo:String(c.github_repo||'').trim(),url:normUrl(c.apk_url),ver:normVer(c.apk_versi)}}
-function ghLatest(repo){
+function validRepo(s){s=String(s==null?'':s).trim();return /^[\w.-]+\/[\w.-]+$/.test(s)?s:''}
+function repoFromWeb(u){const m=/^https:\/\/([\w-]+)\.github\.io\/([\w.-]+)\/?/.exec(String(u||'').trim());return m?m[1]+'/'+m[2]:''}
+function updCfg(){const c=D.config||{};return{on:flag(c.apk_cek_update,true),repo:validRepo(c.github_repo),webRepo:repoFromWeb(c.web_url),url:normUrl(c.apk_url),ver:normVer(c.apk_versi)}}
+/* repo: isian Config yang valid > repo bawaan APK > turunan dari alamat GitHub Pages */
+function updRepo(u,ai){return u.repo||validRepo(ai&&ai.repo)||u.webRepo||''}
+/* sumber 1: latest.json di GitHub Pages (tanpa batas permintaan); sumber 2: API GitHub */
+function pagesLatest(repo){const p=repo.split('/');
+  return fetch('https://'+p[0].toLowerCase()+'.github.io/'+p[1]+'/latest.json',{cache:'no-store'})
+    .then(r=>r.ok?r.json():Promise.reject(new Error('Pages '+r.status)))
+    .then(j=>{const tag=normVer(j.tag||j.version);if(!tag)throw new Error('latest.json tidak valid');return{tag:tag,url:normUrl(j.apk_url)}})}
+function apiLatest(repo){
   return fetch('https://api.github.com/repos/'+repo+'/releases/latest',{headers:{Accept:'application/vnd.github+json'}})
-    .then(r=>r.ok?r.json():Promise.reject(new Error('GitHub '+r.status)))
+    .then(r=>r.ok?r.json():Promise.reject(new Error('GitHub '+r.status+(r.status===403||r.status===429?' - batas permintaan GitHub':r.status===404?' - rilis/repo tidak ditemukan atau repo Private':''))))
     .then(j=>{const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name));return{tag:normVer(j.tag_name),url:a?normUrl(a.browser_download_url):''}})}
-/* simpan hasil 30 menit agar tidak kena batas permintaan GitHub (banyak pengguna satu jaringan) */
+function ghLatest(repo){return pagesLatest(repo).catch(()=>apiLatest(repo))}
+/* simpan hasil 30 menit agar hemat permintaan */
 function ghCached(repo){let c=null;try{c=JSON.parse(localStorage.getItem('sid_upd_'+repo)||'null')}catch(e){}
   if(c&&Date.now()-c.t<1800000)return Promise.resolve(c.v);
   return ghLatest(repo).then(v=>{try{localStorage.setItem('sid_upd_'+repo,JSON.stringify({t:Date.now(),v:v}))}catch(e){}return v}).catch(e=>{if(c)return c.v;throw e})}
-/* Prioritas: nilai manual yang valid di Config menimpa GitHub; repo di Config menimpa repo bawaan APK */
+/* Prioritas: nilai manual yang valid di Config menimpa GitHub */
 function resolveUpd(u,ai,fresh){
-  const repo=u.repo||(ai&&ai.repo)||'',okRepo=/^[\w.-]+\/[\w.-]+$/.test(repo);
+  const repo=updRepo(u,ai);
   const manual=()=>({tag:u.ver,url:u.url,repo:repo,src:'manual'});
   if(u.url&&u.ver)return Promise.resolve(manual());
-  if(!okRepo)return Promise.resolve(u.url||u.ver?manual():null);
+  if(!repo)return Promise.resolve(u.url||u.ver?manual():null);
   return (fresh?ghLatest:ghCached)(repo).then(g=>({tag:u.ver||g.tag,url:u.url||g.url,repo:repo,src:'github'})).catch(e=>{if(u.url||u.ver)return manual();throw e});
 }
 function fileOf(u){try{return decodeURIComponent(String(u).split('?')[0].split('#')[0].split('/').pop())}catch(e){return ''}}
-function checkUpdate(){
+function checkUpdate(retry){
   const ai=appInfo(),u=updCfg();if(!u.on)return;
   resolveUpd(u,ai).then(r=>{
     if(!r)return;
@@ -853,10 +864,16 @@ function checkUpdate(){
       el.onclick=null;
     }
     $('ver').classList.toggle('upg',newer);
-  }).catch(()=>{});
+  }).catch(e=>{                                   // galat terlihat + bisa dicoba ulang (otomatis sekali setelah 20 dtk)
+    const el=$('upd'),repo=updRepo(u,ai);
+    el.style.display='block';el.className='upd err';
+    el.textContent='⚠ Info update belum bisa dimuat ('+String(e&&e.message||e).replace('Error: ','')+'). Ketuk untuk mencoba lagi.';
+    el.onclick=()=>{try{localStorage.removeItem('sid_upd_'+repo)}catch(x){}checkUpdate(true)};
+    if(!retry)setTimeout(()=>checkUpdate(true),20000);
+  });
 }
 function testUpd(){
-  const ai=appInfo(),o=$('cUt'),rv=$('cAv').value.trim(),ru=$('cAu').value.trim(),u={on:true,repo:$('cG').value.trim(),url:normUrl(ru),ver:normVer(rv)};
+  const ai=appInfo(),o=$('cUt'),rv=$('cAv').value.trim(),ru=$('cAu').value.trim(),u={on:true,repo:validRepo($('cG').value),webRepo:repoFromWeb($('cW').value),url:normUrl(ru),ver:normVer(rv)};
   const warn=(rv&&!u.ver?' | PERINGATAN: versi manual "'+rv+'" tidak valid dan diabaikan (contoh benar: v1.0.12)':'')+(ru&&!u.url?' | PERINGATAN: tautan manual "'+ru+'" tidak valid dan diabaikan (harus diawali https://)':'');
   o.textContent='Memeriksa…';
   resolveUpd(u,ai,true).then(r=>{
